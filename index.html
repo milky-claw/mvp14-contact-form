@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Form Builder</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { font-size: 1.5rem; margin-bottom: 24px; color: #a78bfa; }
+        .builder { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 700px) { .builder { grid-template-columns: 1fr; } }
+        .panel { background: #1e293b; border-radius: 16px; padding: 24px; }
+        .panel h2 { font-size: 1rem; color: #94a3b8; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .field-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+        .field-item { background: #0f172a; padding: 12px; border-radius: 8px; display: flex; gap: 8px; align-items: center; }
+        .field-item select, .field-item input { flex: 1; padding: 8px; background: #1e293b; border: 1px solid #334155; border-radius: 6px; color: #fff; font-size: 0.875rem; }
+        .field-item button { background: #ef4444; border: none; color: #fff; width: 32px; height: 32px; border-radius: 6px; cursor: pointer; }
+        .btn { background: #3b82f6; border: none; color: #fff; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; margin-bottom: 12px; }
+        .btn:hover { background: #2563eb; }
+        .btn-secondary { background: #334155; }
+        .btn-secondary:hover { background: #475569; }
+        .preview { background: #fff; border-radius: 8px; padding: 24px; color: #1e293b; }
+        .preview label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.875rem; }
+        .preview input, .preview textarea, .preview select { width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 12px; font-size: 0.875rem; }
+        .preview button { background: #3b82f6; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
+        #codeOutput { width: 100%; height: 200px; background: #0f172a; color: #a5f3fc; border: none; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 0.75rem; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Contact Form Builder</h1>
+        <div class="builder">
+            <div class="panel">
+                <h2>Add Fields</h2>
+                <button class="btn btn-secondary" onclick="addField('text')">+ Text</button>
+                <button class="btn btn-secondary" onclick="addField('email')">+ Email</button>
+                <button class="btn btn-secondary" onclick="addField('textarea')">+ Textarea</button>
+                <button class="btn btn-secondary" onclick="addField('select')">+ Dropdown</button>
+                <div class="field-list" id="fieldList"></div>
+                <button class="btn" onclick="generateCode()">Generate HTML</button>
+            </div>
+            <div class="panel">
+                <h2>Preview</h2>
+                <div class="preview" id="preview"></div>
+                <h2 style="margin-top: 24px;">Generated Code</h2>
+                <textarea id="codeOutput" readonly></textarea>
+                <button class="btn" onclick="copyCode()">Copy to Clipboard</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let fields = [];
+        const fieldList = document.getElementById('fieldList');
+        const preview = document.getElementById('preview');
+        const codeOutput = document.getElementById('codeOutput');
+        function addField(type) {
+            const id = Date.now();
+            fields.push({ id, type, label: 'New Field', required: false, options: type === 'select' ? 'Option 1, Option 2' : '' });
+            renderFields();
+            renderPreview();
+        }
+        function removeField(id) {
+            fields = fields.filter(f => f.id !== id);
+            renderFields();
+            renderPreview();
+        }
+        function updateField(id, key, value) {
+            const field = fields.find(f => f.id === id);
+            if (field) { field[key] = value; renderPreview(); }
+        }
+        function renderFields() {
+            fieldList.innerHTML = fields.map(f => `
+                <div class="field-item">
+                    <select onchange="updateField(${f.id}, 'type', this.value)">
+                        <option value="text" ${f.type === 'text' ? 'selected' : ''}>Text</option>
+                        <option value="email" ${f.type === 'email' ? 'selected' : ''}>Email</option>
+                        <option value="textarea" ${f.type === 'textarea' ? 'selected' : ''}>Textarea</option>
+                        <option value="select" ${f.type === 'select' ? 'selected' : ''}>Dropdown</option>
+                    </select>
+                    <input type="text" value="${f.label}" onchange="updateField(${f.id}, 'label', this.value)" placeholder="Label">
+                    <button onclick="removeField(${f.id})">×</button>
+                </div>
+            `).join('');
+        }
+        function renderPreview() {
+            if (fields.length === 0) { preview.innerHTML = '<p style="color:#94a3b8;text-align:center;">Add fields to preview</p>'; return; }
+            preview.innerHTML = fields.map(f => `
+                <label>${f.label}${f.required ? ' *' : ''}</label>
+                ${f.type === 'textarea' ? '<textarea rows="3"></textarea>' : f.type === 'select' ? '<select><option>Select...</option></select>' : '<input type="' + f.type + '">'}
+            `).join('') + '<button>Submit</button>';
+        }
+        function generateCode() {
+            const code = `<form action="https://formspree.io/f/YOUR_ID" method="POST">
+${fields.map(f => `  <label>${f.label}</label>
+  ${f.type === 'textarea' ? `  <textarea name="${f.label.toLowerCase().replace(/\s+/g, '_')}" rows="3"></textarea>` : f.type === 'select' ? `  <select name="${f.label.toLowerCase().replace(/\s+/g, '_')}">
+    <option value="">Select...</option>
+  </select>` : `  <input type="${f.type}" name="${f.label.toLowerCase().replace(/\s+/g, '_')}" ${f.required ? 'required' : ''}>`}
+`).join('\n')}
+  <button type="submit">Submit</button>
+</form>`;
+            codeOutput.value = code;
+        }
+        function copyCode() { navigator.clipboard.writeText(codeOutput.value); alert('Copied!'); }
+    </script>
+</body>
+</html>
